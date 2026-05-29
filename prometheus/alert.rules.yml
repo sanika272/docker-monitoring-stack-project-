@@ -1,0 +1,40 @@
+groups:
+  - name: HostAndContainers
+    rules:
+      - alert: HostHighCpuLoad
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host High CPU Load"
+          description: "CPU load is > 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+      - alert: HostHighMemoryUsage
+        expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host High Memory Usage"
+          description: "Memory usage is > 80%\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+
+      - alert: ContainerDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Container Down ({{ $labels.instance }})"
+          description: "A scrape target container has been unreachable for more than 1 minute."
+
+  - name: Application
+    rules:
+      - alert: AppResponseTimeHigh
+        expr: histogram_quantile(0.90, sum(rate(http_request_duration_seconds_bucket[2m])) by (le)) > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "App Response Time High"
+          description: "90th percentile response time is greater than 2 seconds.\n  VALUE = {{ $value }}"
